@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy New Year, Cutieeee</title>
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:linear-gradient(#062b2e,#021719);color:#ffe9c2;font:1.15rem/1.6 Karla,sans-serif;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+section{position:relative;min-height:100vh;display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px}
+section.on{display:flex}
+h1,h2{font:400 clamp(2.2rem,8vw,4.5rem)/1.15 Gloock,serif;overflow-wrap:anywhere}
+h2{font-size:clamp(1.8rem,6vw,3rem)}
+button{font:700 1.05rem Karla,sans-serif;padding:14px 30px;border:0;border-radius:40px;background:#ffb347;color:#2a1a0c;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid #ff7a70;outline-offset:4px}
+.row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.cracker{width:44px;height:120px;padding:0;border-radius:8px;background:repeating-linear-gradient(45deg,#e8453c 0 12px,#ffd36b 12px 18px);position:relative}
+.cracker::before{content:"";position:absolute;left:21px;top:-22px;width:3px;height:22px;background:#ffe9c2}
+#wish{min-height:5em;max-width:26ch;font:1.5rem/1.4 Gloock,serif}
+article{max-width:440px;background:#ffe9c2;color:#2a1a0c;padding:32px;text-align:left}
+article p+p{margin-top:14px}
+#letter{white-space:pre-line}
+</style>
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas>
+
+<section class="on">
+  <h1>Happy New Year, Cutieeee</h1>
+  <p>I saved some fireworks just for you.</p>
+  <button data-next>Start the show</button>
+</section>
+
+<section>
+  <h2>Light every cracker</h2>
+  <div class="row" id="crackers"></div>
+  <p id="wish" aria-live="polite">Each one holds a wish.</p>
+  <button data-next id="toLetter" disabled>Open your letter</button>
+</section>
+
+<section>
+  <article>
+    <p>Dear Cutieeee,</p>
+    <p id="letter"></p>
+    <p id="sign"></p>
+  </article>
+  <button data-next>One last surprise</button>
+</section>
+
+<section>
+  <h2>Here's to you and 2027, Cutieeee ❤️</h2>
+  <p>Tap anywhere for more fireworks.</p>
+  <button id="replay">Watch again</button>
+</section>
+
+<script>
+// ✏️ Change your words here
+const FROM = "Your favourite person";
+const LETTER = `Happy new year babyyy yrr thank you for coming in my life yrrr
+ye saal bilkul v achaa ni thaaaa bhot bura thaaa
+is year agr kuch v achi chij hui to bss tumse milaa 
+bhyii kamal ki bandi hai tuu tere saath meri puriii vibe match hoti hai yrr
+jab mai tumse baat krta hu to mujhe aisa lage ki mai apne hi aap se baat krra yrr luv u bchaaa
+ but ise bsss achaa bnaya to bss tumne bhyii kuch ni chahiye bhyii bss tu chahiye 
+jaisaa bolegi aisa bn jaaunga bsss mere paas rhiye cuti pie 
+yrrr jaise is saal ko special bnaya na tumne aise hi aane vaali saari life bnaade luv my cutipieeeeeee`;
+const WISHES = ["May you laugh till your stomach hurts.","May every plan of yours work out.","More food dates and silly photos.","May you always feel loved.","And may I be there for all of it."];
+
+const $ = id => document.getElementById(id);
+$("letter").textContent = LETTER;
+$("sign").textContent = "Love, " + FROM;
+
+const cv = $("fx"), c = cv.getContext("2d");
+let bits = [], page = 0;
+const fit = () => { cv.width = innerWidth; cv.height = innerHeight; };
+addEventListener("resize", fit); fit();
+
+function burst(x = Math.random()*cv.width, y = Math.random()*cv.height*.6) {
+  const hue = Math.random()*360;
+  for (let i = 0; i < 80; i++) {
+    const a = Math.random()*6.283, s = Math.random()*6 + 1;
+    bits.push({x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, hue});
+  }
+}
+(function draw() {
+  c.clearRect(0, 0, cv.width, cv.height);
+  bits = bits.filter(p => p.life > 0);
+  for (const p of bits) {
+    p.x += p.vx; p.y += p.vy; p.vx *= .97; p.vy = p.vy*.97 + .06; p.life -= .012;
+    c.fillStyle = `hsla(${p.hue},95%,65%,${Math.max(p.life,0)})`;
+    c.beginPath(); c.arc(p.x, p.y, 2.5, 0, 6.283); c.fill();
+  }
+  requestAnimationFrame(draw);
+})();
+
+const screens = document.querySelectorAll("section");
+function show(n) {
+  screens[page].classList.remove("on");
+  screens[page = n].classList.add("on");
+  scrollTo(0, 0);
+  burst(); burst();
+}
+document.querySelectorAll("[data-next]").forEach(b => b.onclick = () => show(page + 1));
+
+let lit = 0;
+WISHES.forEach((text, i) => {
+  const b = document.createElement("button");
+  b.className = "cracker";
+  b.setAttribute("aria-label", "Light cracker " + (i + 1));
+  b.onclick = () => {
+    const r = b.getBoundingClientRect();
+    burst(r.x + 22, r.y); setTimeout(burst, 300);
+    b.disabled = true;
+    $("wish").textContent = text;
+    if (++lit === WISHES.length) $("toLetter").disabled = false;
+  };
+  $("crackers").append(b);
+});
+
+$("replay").onclick = () => {
+  lit = 0;
+  document.querySelectorAll(".cracker").forEach(b => b.disabled = false);
+  $("toLetter").disabled = true;
+  $("wish").textContent = "Each one holds a wish.";
+  show(0);
+};
+addEventListener("pointerdown", e => { if (page === 3) burst(e.clientX, e.clientY); });
+setInterval(() => { if (page === 0 || page === 3) burst(); }, 900);
+</script>
+</body>
+</html>
